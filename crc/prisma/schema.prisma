@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_URL")
+}
+
+model Course {
+  id         String   @id @default(cuid())
+  name       String
+  pinned     Boolean  @default(false)
+  shareToken String?  @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  nodes         Node[]
+  activities    Activity[]
+  readingEvents ReadingEvent[]
+}
+
+model Node {
+  id               String   @id @default(cuid())
+  courseId         String
+  parentId         String?
+  type             String
+  name             String
+  pinned           Boolean  @default(false)
+  fileUrl          String?
+  fileOriginalName String?
+  mimeType         String?
+  externalUrl      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  parent   Node?   @relation("NodeToChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children Node[]  @relation("NodeToChildren")
+
+  activities    Activity[]
+  readingEvents ReadingEvent[]
+
+  @@index([courseId])
+  @@index([parentId])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  courseId  String?
+  nodeId    String?
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  course Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  node   Node?   @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
+  @@index([action, createdAt])
+}
+
+model ReadingEvent {
+  id        String   @id @default(cuid())
+  courseId  String
+  nodeId    String?
+  seconds   Int
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  node   Node?  @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+
+  @@index([courseId, createdAt])
+}
+
